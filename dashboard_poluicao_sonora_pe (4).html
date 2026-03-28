@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Perturbação do Sossego · PE · 2023–2025</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+<style>
+:root{--green:#1D9E75;--blue:#378ADD;--purple:#7F77DD;--amber:#EF9F27;--coral:#D85A30;--navy:#042C53;--bg:#f8f9fb;--surface:#fff;--border:#e4e7ec;--text:#1a1d23;--muted:#6b7280;--hint:#9ca3af;--r:10px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 28px;display:flex;align-items:center;gap:14px}
+.badge{background:#0d1e35;color:#4a9eff;font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;padding:4px 10px;border-radius:5px;white-space:nowrap}
+.htitle{font-size:15px;font-weight:600}
+.hsub{font-size:11px;color:var(--hint);margin-top:2px}
+.hpills{margin-left:auto;display:flex;gap:8px;flex-shrink:0}
+.pill{background:var(--bg);border:1px solid var(--border);border-radius:18px;padding:4px 12px;text-align:center}
+.pv{font-size:13px;font-weight:600}.pl{font-size:10px;color:var(--hint)}
+.wrap{max-width:1140px;margin:0 auto;padding:22px 22px 48px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px}
+.cl{font-size:10px;color:var(--hint);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.cv{font-size:24px;font-weight:600;line-height:1}
+.cs{font-size:10px;color:var(--hint);margin-top:4px}
+.tabs{display:flex;gap:5px;margin-bottom:18px;flex-wrap:wrap}
+.tab{font-size:12px;padding:6px 14px;border-radius:18px;border:1px solid var(--border);cursor:pointer;background:var(--surface);color:var(--muted);transition:all .14s;font-family:inherit}
+.tab:hover{background:var(--bg)}
+.tab.active{background:var(--text);color:var(--surface);border-color:var(--text)}
+.pane{display:none}.pane.active{display:block}
+.box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 18px;margin-bottom:12px}
+.bt{font-size:13px;font-weight:600;margin-bottom:2px}
+.bs{font-size:11px;color:var(--muted);margin-bottom:12px}
+.g2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
+.leg{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;font-size:11px;color:var(--muted)}
+.ld{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* MAP */
+#mapwrap{position:relative;border-radius:10px;overflow:hidden;border:1px solid #1a2a3a}
+#map{width:100%;height:540px;z-index:0}
+
+.mbtns{display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap}
+.mbtn{font-size:11px;padding:5px 13px;border-radius:14px;border:1px solid var(--border);cursor:pointer;background:var(--surface);color:var(--muted);font-family:inherit;transition:all .14s;display:flex;align-items:center;gap:5px}
+.mbtn:hover{background:var(--bg)}
+.mbtn.on{background:var(--text);color:var(--surface);border-color:var(--text)}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* floating layer panel */
+.lpanel{position:absolute;top:10px;right:10px;z-index:1000;background:rgba(8,17,30,.9);border:1px solid #1e3554;border-radius:8px;padding:10px 13px;font-size:11px;backdrop-filter:blur(6px)}
+.lpanel label{display:flex;align-items:center;gap:7px;cursor:pointer;margin-bottom:6px;color:#8ab;line-height:1.3}
+.lpanel label:last-child{margin-bottom:0}
+.lpanel input[type=checkbox]{accent-color:#4a9eff;width:13px;height:13px;cursor:pointer;flex-shrink:0}
+
+/* heat legend */
+.hleg{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+.gbar{width:160px;height:10px;border-radius:5px;background:linear-gradient(to right,#000033,#0000cc,#0066ff,#00ccff,#00ffaa,#ccff00,#ffaa00,#ff3300,#ff0000);flex-shrink:0}
+.hleg-label{font-size:11px;color:var(--muted)}
+.hleg-red{color:#e53e3e;font-weight:600;font-size:11px}
+
+.ins{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--green);border-radius:0 var(--r) var(--r) 0;padding:11px 14px;margin-bottom:9px;font-size:13px;color:var(--muted);line-height:1.65}
+.ins b{color:var(--text);font-weight:600}
+.ins.w{border-left-color:var(--amber)}
+.ins.i{border-left-color:var(--blue)}
+.slabel{font-size:10px;font-weight:600;color:var(--hint);text-transform:uppercase;letter-spacing:.8px;margin:0 0 11px}
+.footer{text-align:center;margin-top:28px;font-size:11px;color:var(--hint)}
+
+.leaflet-control-zoom{border:1px solid #1e3554!important;border-radius:8px!important}
+.leaflet-control-zoom a{background:#0d1e35!important;color:#4a9eff!important;border:none!important;font-size:16px!important}
+.leaflet-control-zoom a:hover{background:#152236!important}
+.leaflet-control-attribution{background:rgba(8,17,30,.75)!important;color:#2a4060!important;font-size:8px!important}
+.leaflet-control-attribution a{color:#2a4060!important}
+.leaflet-popup-content-wrapper{background:#0d1e35!important;border:1px solid #1e3554!important;border-radius:10px!important;box-shadow:0 6px 28px rgba(0,0,0,.6)!important;color:#c8dcf4!important}
+.leaflet-popup-tip{background:#0d1e35!important}
+.leaflet-popup-close-button{color:#4a9eff!important}
+
+@media(max-width:680px){
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g2{grid-template-columns:1fr}
+  .hpills{display:none}
+  .hdr{padding:12px 14px}
+  .wrap{padding:14px 10px 40px}
+  #map{height:380px}
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="badge">CIODS · SDS</div>
+  <div>
+    <div class="htitle">Dashboard — Perturbação do Sossego · Poluição Sonora · PE</div>
+    <div class="hsub">Relatório 005/2025 · Sistema 190/193 · jan/2023–jan/2025 · 26 AIS · 37 OME · Pernambuco</div>
+  </div>
+  <div class="hpills">
+    <div class="pill"><div class="pv" style="color:var(--green)">932.348</div><div class="pl">jan/23–ago/24</div></div>
+    <div class="pill"><div class="pv" style="color:var(--blue)">62.678</div><div class="pl">set/24–jan/25</div></div>
+    <div class="pill"><div class="pv">995.026</div><div class="pl">Total geral</div></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="cards">
+    <div class="card"><div class="cl">Total geral</div><div class="cv" style="color:var(--green)">995.026</div><div class="cs">jan/2023 – jan/2025</div></div>
+    <div class="card"><div class="cl">Média mensal HEXAGON</div><div class="cv">46.826</div><div class="cs">jan/23–ago/24 · 20 meses</div></div>
+    <div class="card"><div class="cl">Média mensal KIBANA</div><div class="cv" style="color:var(--blue)">12.536</div><div class="cs">set/24–jan/25 · 5 meses</div></div>
+    <div class="card"><div class="cl">Maior OME individual</div><div class="cv">85.934</div><div class="cs">4BPM · Caruaru / AIS14</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="ST('mapa',this)">🗺 Mapa de calor</button>
+    <button class="tab" onclick="ST('tend',this)">Tendência mensal</button>
+    <button class="tab" onclick="ST('rank',this)">Ranking</button>
+    <button class="tab" onclick="ST('temp',this)">Padrões temporais</button>
+    <button class="tab" onclick="ST('ins',this)">Análise</button>
+  </div>
+
+  <!-- ══ MAPA ══ -->
+  <div id="pane-mapa" class="pane active">
+    <div class="box" style="padding-bottom:18px">
+      <div class="bt">Mapa de calor — pontos quentes por volume de ocorrências</div>
+      <div class="bs">Vermelho intenso = maior concentração de chamados · jan/2023–ago/2024 · Polígonos = áreas das 26 AIS · Clique nos círculos para detalhe da OME</div>
+      <div class="mbtns">
+        <button class="mbtn on" id="btn-DIM" onclick="TD('DIM',this)"><span class="dot" style="background:#1D9E75"></span>DIM — RMR</button>
+        <button class="mbtn on" id="btn-D1"  onclick="TD('DINTER01',this)"><span class="dot" style="background:#378ADD"></span>DINTER01 — Agreste/Mata</button>
+        <button class="mbtn on" id="btn-D2"  onclick="TD('DINTER02',this)"><span class="dot" style="background:#bb88ff"></span>DINTER02 — Sertão</button>
+      </div>
+      <div id="mapwrap">
+        <div id="map"></div>
+        <div class="lpanel">
+          <label><input type="checkbox" id="ck-heat" checked onchange="TL('heat')">Calor</label>
+          <label><input type="checkbox" id="ck-poly" checked onchange="TL('poly')">Polígonos AIS</label>
+          <label><input type="checkbox" id="ck-mark" checked onchange="TL('mark')">Marcadores OME</label>
+          <label><input type="checkbox" id="ck-lbl"  checked onchange="TL('lbl')">Rótulos AIS</label>
+        </div>
+      </div>
+      <div class="hleg">
+        <span class="hleg-label">Intensidade:</span>
+        <div class="gbar"></div>
+        <span class="hleg-label">Baixa</span>
+        <span>→</span>
+        <span class="hleg-red">● Vermelho = alta concentração</span>
+        <span style="margin-left:8px;font-size:10px;color:var(--hint)">· Raio proporcional ao volume da OME</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TENDÊNCIA ══ -->
+  <div id="pane-tend" class="pane">
+    <div class="box">
+      <div class="bt">Ocorrências mensais — jan/2023 a jan/2025</div>
+      <div class="bs">Laranja tracejado = queda atípica por transição de sistema. HEXAGON até ago/24; KIBANA a partir de set/24.</div>
+      <div class="leg">
+        <span style="display:flex;align-items:center;gap:5px"><span class="ld" style="background:var(--green)"></span>HEXAGON</span>
+        <span style="display:flex;align-items:center;gap:5px"><span class="ld" style="background:var(--blue)"></span>KIBANA</span>
+        <span style="display:flex;align-items:center;gap:5px"><span class="ld" style="background:var(--amber)"></span>Anomalia de transição</span>
+      </div>
+      <div style="position:relative;height:300px"><canvas id="trendChart"></canvas></div>
+    </div>
+    <div class="g2">
+      <div class="box">
+        <div class="bt">Variação mês a mês</div>
+        <div class="bs">Diferença absoluta em relação ao mês anterior (HEXAGON)</div>
+        <div style="position:relative;height:220px"><canvas id="deltaChart"></canvas></div>
+      </div>
+      <div class="box">
+        <div class="bt">Distribuição por diretoria</div>
+        <div class="bs">Acumulado jan/23–ago/24</div>
+        <div class="leg">
+          <span style="display:flex;align-items:center;gap:5px"><span class="ld" style="background:var(--green)"></span>DIM</span>
+          <span style="display:flex;align-items:center;gap:5px"><span class="ld" style="background:var(--blue)"></span>DINTER01</span>
+          <span style="display:flex;align-items:center;gap:5px"><span class="ld" style="background:var(--purple)"></span>DINTER02</span>
+        </div>
+        <div style="position:relative;height:180px"><canvas id="dirChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RANKING ══ -->
+  <div id="pane-rank" class="pane">
+    <div class="g2">
+      <div class="box">
+        <div class="bt">Top 12 OMEs — total acumulado</div>
+        <div class="bs">jan/2023–ago/2024</div>
+        <div style="position:relative;height:420px"><canvas id="omeChart"></canvas></div>
+      </div>
+      <div class="box">
+        <div class="bt">Top municípios — média mensal</div>
+        <div class="bs">Média dos 5 meses KIBANA (set/24–jan/25)</div>
+        <div style="position:relative;height:420px"><canvas id="munChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TEMPORAL ══ -->
+  <div id="pane-temp" class="pane">
+    <div class="box">
+      <div class="bt">Distribuição por hora do atendimento</div>
+      <div class="bs">Padrão típico (set/24–jan/25) — pico duplo: ~1h e ~22h</div>
+      <div style="position:relative;height:240px"><canvas id="hourChart"></canvas></div>
+    </div>
+    <div class="box">
+      <div class="bt">Ocorrências por dia da semana e turno</div>
+      <div class="bs">Domingo e sábado concentram o maior volume, com predomínio noite/madrugada</div>
+      <div class="leg">
+        <span style="display:flex;align-items:center;gap:5px"><span class="ld" style="background:var(--navy)"></span>Madrugada (0–5h)</span>
+        <span style="display:flex;align-items:center;gap:5px"><span class="ld" style="background:var(--green)"></span>Manhã (6–11h)</span>
+        <span style="display:flex;align-items:center;gap:5px"><span class="ld" style="background:var(--amber)"></span>Tarde (12–17h)</span>
+        <span style="display:flex;align-items:center;gap:5px"><span class="ld" style="background:var(--coral)"></span>Noite (18–23h)</span>
+      </div>
+      <div style="position:relative;height:240px"><canvas id="dayChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ══ ANÁLISE ══ -->
+  <div id="pane-ins" class="pane">
+    <p class="slabel">Principais achados</p>
+    <div class="ins"><b>Concentração metropolitana extrema.</b> As 10 OMEs da DIM (RMR) respondem por ~78% das ocorrências. No mapa de calor, a faixa Recife–Olinda–Jaboatão aparece em vermelho saturado, revelando a sobreposição de múltiplas OMEs de alto volume em área geográfica reduzida.</div>
+    <div class="ins"><b>Caruaru é a exceção do interior.</b> O 4BPM/AIS14 (85.934 ocorrências) aparece como o único ponto quente expressivo fora da RMR — isolado no Agreste, com intensidade de calor comparável aos maiores pontos metropolitanos.</div>
+    <div class="ins w"><b>Anomalia jun–jul/2024 — artefato de migração.</b> Valores residuais de 1–61 ocorrências/OME na DINTER01 e DINTER02 durante transição HEXAGON → SINESP CAD 3.0. Excluir de análises comparativas.</div>
+    <div class="ins w"><b>Ruptura metodológica em set/2024.</b> Mudança de AIS/OME para município. Queda aparente na média mensal (46.800 → 12.500) é diferença de cobertura e critérios, não redução real.</div>
+    <div class="ins i"><b>Padrão temporal consistente.</b> Pico entre 22h–23h, segundo pico à meia-noite. Mínimo entre 6h–8h. Finais de semana concentram mais registros, especialmente no turno madrugada.</div>
+    <div class="ins i"><b>Sazonalidade.</b> Dezembro/2023 = pico anual (53.077). Outubro/2023 = segundo maior (52.699). Fevereiro = menor volume.</div>
+  </div>
+
+  <div class="footer">Relatório 005/2025 · CIODS/SDS · Pernambuco · Responsável: 1º Sgt PM José Edson da Silva Júnior — Chefe NEIP/CIODS · 30/09/2025</div>
+</div>
+
+<script>
+function ST(id,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('pane-'+id).classList.add('active');
+  if(id==='mapa') setTimeout(()=>MAP.invalidateSize(),80);
+  else setTimeout(()=>window.dispatchEvent(new Event('resize')),60);
+}
+
+/* ══ AIS/OME data ══ */
+const AD=[
+  {id:'AIS01',dir:'DIM',omes:[{bpm:'16BPM',sede:'Santo Amaro',lat:-8.062,lng:-34.871,tot:35396}],
+   poly:[[-7.97,-34.95],[-7.97,-34.84],[-8.09,-34.84],[-8.09,-34.93],[-8.05,-34.97]]},
+  {id:'AIS02',dir:'DIM',omes:[{bpm:'13BPM',sede:'Espinheiro',lat:-7.998,lng:-34.904,tot:62294}],
+   poly:[[-7.89,-34.97],[-7.89,-34.84],[-7.97,-34.84],[-7.97,-34.95],[-7.93,-34.98]]},
+  {id:'AIS03',dir:'DIM',omes:[{bpm:'19BPM',sede:'Boa Viagem',lat:-8.118,lng:-34.898,tot:68781}],
+   poly:[[-8.09,-34.93],[-8.09,-34.84],[-8.19,-34.84],[-8.22,-34.90],[-8.13,-34.97]]},
+  {id:'AIS04',dir:'DIM',omes:[{bpm:'12BPM',sede:'Várzea',lat:-8.057,lng:-34.959,tot:73576}],
+   poly:[[-7.97,-34.95],[-8.05,-34.97],[-8.09,-34.93],[-8.13,-34.97],[-8.10,-35.04],[-8.05,-35.05],[-7.99,-35.01]]},
+  {id:'AIS05',dir:'DIM',omes:[{bpm:'11BPM',sede:'Apipucos',lat:-8.025,lng:-34.939,tot:66673}],
+   poly:[[-7.93,-34.98],[-7.97,-34.95],[-7.99,-35.01],[-8.05,-35.05],[-8.00,-35.09],[-7.94,-35.06],[-7.91,-35.01]]},
+  {id:'AIS06',dir:'DIM',omes:[
+    {bpm:'25BPM',sede:'Jaboatão Velho',lat:-8.174,lng:-35.055,tot:48000},
+    {bpm:'6BPM',sede:'Jaboatão dos Guararapes',lat:-8.113,lng:-35.003,tot:74054}],
+   poly:[[-8.04,-35.06],[-8.00,-35.09],[-8.05,-35.05],[-8.10,-35.04],[-8.13,-34.97],[-8.22,-34.90],[-8.27,-35.00],[-8.24,-35.14],[-8.12,-35.16]]},
+  {id:'AIS07',dir:'DIM',omes:[{bpm:'1BPM',sede:'Olinda',lat:-7.998,lng:-34.855,tot:75642}],
+   poly:[[-7.82,-34.96],[-7.82,-34.83],[-7.97,-34.84],[-7.89,-34.97]]},
+  {id:'AIS08',dir:'DIM',omes:[
+    {bpm:'17BPM',sede:'Paulista',lat:-7.939,lng:-34.879,tot:71268},
+    {bpm:'26BPM',sede:'Itapissuma',lat:-7.778,lng:-34.902,tot:33699}],
+   poly:[[-7.55,-35.10],[-7.55,-34.75],[-7.82,-34.83],[-7.82,-34.96],[-7.89,-34.97],[-7.93,-34.98],[-7.91,-35.01],[-7.94,-35.06],[-8.00,-35.09],[-8.04,-35.06],[-7.96,-35.12],[-7.82,-35.05],[-7.70,-35.00],[-7.60,-35.07]]},
+  {id:'AIS09',dir:'DIM',omes:[{bpm:'20BPM',sede:'São Lourenço da Mata',lat:-8.004,lng:-35.024,tot:41814}],
+   poly:[[-7.94,-35.06],[-7.99,-35.01],[-8.05,-35.05],[-8.04,-35.06],[-7.96,-35.12],[-8.00,-35.26],[-8.00,-35.38],[-7.94,-35.31],[-7.88,-35.22],[-7.88,-35.10]]},
+  {id:'AIS10',dir:'DIM',omes:[{bpm:'18BPM',sede:'Cabo de Santo Agostinho',lat:-8.285,lng:-35.035,tot:50324}],
+   poly:[[-8.12,-35.16],[-8.24,-35.14],[-8.27,-35.00],[-8.37,-35.00],[-8.44,-35.08],[-8.41,-35.22],[-8.24,-35.28]]},
+  {id:'AIS11',dir:'DINTER01',omes:[{bpm:'2BPM',sede:'Nazaré da Mata',lat:-7.745,lng:-35.230,tot:10497}],
+   poly:[[-7.55,-35.10],[-7.60,-35.07],[-7.70,-35.00],[-7.82,-35.05],[-7.96,-35.12],[-8.00,-35.26],[-7.94,-35.31],[-7.88,-35.22],[-7.88,-35.10],[-7.75,-35.10],[-7.64,-35.20]]},
+  {id:'AIS12',dir:'DINTER01',omes:[
+    {bpm:'21BPM',sede:'Vitória de Santo Antão',lat:-8.121,lng:-35.295,tot:6917},
+    {bpm:'5CIPM',sede:'Vitória',lat:-8.145,lng:-35.280,tot:4659}],
+   poly:[[-7.94,-35.31],[-8.00,-35.26],[-8.00,-35.38],[-8.10,-35.46],[-8.20,-35.42],[-8.28,-35.36],[-8.20,-35.22],[-8.10,-35.20],[-8.00,-35.30]]},
+  {id:'AIS13',dir:'DINTER01',omes:[
+    {bpm:'10BPM',sede:'Palmares',lat:-8.684,lng:-35.587,tot:5156},
+    {bpm:'10CIPM',sede:'Tamandaré',lat:-8.756,lng:-35.104,tot:2354}],
+   poly:[[-8.28,-35.36],[-8.20,-35.42],[-8.10,-35.46],[-8.10,-35.60],[-8.20,-35.70],[-8.40,-35.72],[-8.70,-35.54],[-8.84,-35.20],[-8.70,-35.04],[-8.55,-35.14],[-8.41,-35.22],[-8.44,-35.08],[-8.37,-35.00],[-8.28,-35.36]]},
+  {id:'AIS14',dir:'DINTER01',omes:[{bpm:'4BPM',sede:'Caruaru',lat:-8.276,lng:-35.976,tot:85934}],
+   poly:[[-8.00,-35.38],[-8.10,-35.46],[-8.10,-35.60],[-8.20,-35.70],[-8.40,-35.72],[-8.40,-36.10],[-8.22,-36.12],[-8.10,-36.02],[-8.00,-35.85],[-8.00,-35.55],[-7.94,-35.46]]},
+  {id:'AIS15',dir:'DINTER01',omes:[
+    {bpm:'15BPM',sede:'Belo Jardim',lat:-8.330,lng:-36.426,tot:3429},
+    {bpm:'8CIPM',sede:'Belo Jardim',lat:-8.355,lng:-36.400,tot:3526}],
+   poly:[[-8.22,-36.12],[-8.40,-36.10],[-8.40,-35.72],[-8.60,-35.80],[-8.70,-36.10],[-8.60,-36.52],[-8.40,-36.56],[-8.22,-36.50],[-8.10,-36.34],[-8.10,-36.02]]},
+  {id:'AIS16',dir:'DINTER01',omes:[
+    {bpm:'22BPM',sede:'Limoeiro',lat:-7.870,lng:-35.458,tot:4621},
+    {bpm:'6CIPM',sede:'Limoeiro',lat:-7.895,lng:-35.440,tot:4535}],
+   poly:[[-7.55,-35.10],[-7.64,-35.20],[-7.75,-35.10],[-7.88,-35.10],[-7.88,-35.22],[-7.94,-35.31],[-8.00,-35.30],[-8.10,-35.20],[-8.06,-35.10],[-8.00,-35.00],[-7.92,-34.98],[-7.80,-35.05],[-7.70,-35.00],[-7.60,-35.07],[-7.55,-35.54]]},
+  {id:'AIS17',dir:'DINTER01',omes:[
+    {bpm:'24BPM',sede:'Santa Cruz do Capibaribe',lat:-7.954,lng:-36.205,tot:5555},
+    {bpm:'3CIPM',sede:'Santa Cruz do Capibaribe',lat:-7.980,lng:-36.180,tot:2779}],
+   poly:[[-7.55,-35.54],[-7.55,-36.40],[-7.90,-36.40],[-8.00,-36.20],[-8.10,-36.02],[-8.10,-35.46],[-8.00,-35.38],[-7.94,-35.46],[-8.00,-35.55],[-8.00,-35.85],[-7.90,-35.70],[-7.80,-35.60],[-7.70,-35.50]]},
+  {id:'AIS18',dir:'DINTER01',omes:[
+    {bpm:'11CIPM',sede:'Lajedo',lat:-8.665,lng:-36.323,tot:3905},
+    {bpm:'9BPM',sede:'Garanhuns',lat:-8.894,lng:-36.493,tot:11714}],
+   poly:[[-8.40,-36.10],[-8.60,-36.10],[-8.70,-36.10],[-8.70,-36.52],[-8.60,-36.52],[-8.40,-36.56],[-8.22,-36.50],[-8.10,-36.34],[-8.22,-36.12]]},
+  {id:'AIS19',dir:'DINTER02',omes:[{bpm:'3BPM',sede:'Arcoverde',lat:-8.419,lng:-37.056,tot:9577}],
+   poly:[[-8.00,-36.20],[-7.90,-36.40],[-7.90,-37.30],[-8.30,-37.38],[-8.60,-37.20],[-8.70,-36.82],[-8.60,-36.52],[-8.40,-36.56],[-8.22,-36.50],[-8.10,-36.34],[-8.10,-36.02],[-8.00,-36.20]]},
+  {id:'AIS20',dir:'DINTER02',omes:[{bpm:'23BPM',sede:'Afogados da Ingazeira',lat:-7.751,lng:-37.646,tot:8521}],
+   poly:[[-7.55,-36.40],[-7.55,-38.00],[-7.90,-37.90],[-7.90,-37.30],[-7.55,-36.40]]},
+  {id:'AIS21',dir:'DINTER02',omes:[{bpm:'14BPM',sede:'Serra Talhada',lat:-7.987,lng:-38.296,tot:8677}],
+   poly:[[-7.55,-38.00],[-7.55,-38.80],[-8.20,-38.80],[-8.40,-38.50],[-8.30,-37.38],[-7.90,-37.30],[-7.90,-37.90]]},
+  {id:'AIS22',dir:'DINTER02',omes:[
+    {bpm:'1CIPM',sede:'Belém de São Francisco',lat:-8.754,lng:-38.958,tot:3027},
+    {bpm:'4CIPM',sede:'Petrolândia',lat:-9.069,lng:-38.308,tot:2655}],
+   poly:[[-8.30,-37.38],[-8.40,-38.50],[-8.60,-39.10],[-8.90,-39.20],[-9.20,-38.90],[-9.20,-38.20],[-8.70,-37.80],[-8.60,-37.20]]},
+  {id:'AIS23',dir:'DINTER02',omes:[{bpm:'8BPM',sede:'Salgueiro',lat:-8.073,lng:-39.119,tot:6991}],
+   poly:[[-7.55,-38.80],[-7.55,-39.50],[-8.00,-39.50],[-8.20,-39.20],[-8.30,-38.90],[-8.20,-38.80]]},
+  {id:'AIS24',dir:'DINTER02',omes:[
+    {bpm:'7BPM',sede:'Ouricuri',lat:-7.880,lng:-40.081,tot:5956},
+    {bpm:'9CIPM',sede:'Araripina',lat:-7.576,lng:-40.499,tot:2201}],
+   poly:[[-7.00,-39.50],[-7.00,-40.80],[-8.00,-40.80],[-8.20,-40.20],[-8.00,-39.50],[-7.55,-39.50]]},
+  {id:'AIS25',dir:'DINTER02',omes:[
+    {bpm:'2CIPM',sede:'Cabrobó',lat:-8.507,lng:-39.311,tot:1633},
+    {bpm:'7CIPM',sede:'Santa Maria da Boa Vista',lat:-8.803,lng:-39.827,tot:2416}],
+   poly:[[-8.00,-39.50],[-8.20,-39.20],[-8.30,-38.90],[-8.60,-39.10],[-8.90,-39.20],[-9.20,-38.90],[-9.40,-39.40],[-9.40,-40.20],[-9.10,-40.60],[-8.70,-40.60],[-8.50,-40.10],[-8.20,-40.20],[-8.00,-40.80]]},
+  {id:'AIS26',dir:'DINTER02',omes:[{bpm:'5BPM',sede:'Petrolina',lat:-9.389,lng:-40.502,tot:23592}],
+   poly:[[-9.10,-40.60],[-9.40,-40.20],[-9.40,-40.80],[-9.60,-40.80],[-9.60,-40.30],[-9.50,-39.80],[-9.20,-38.90],[-9.40,-39.40],[-9.40,-40.20]]}
+];
+
+const MAX_OME = Math.max(...AD.flatMap(a=>a.omes.map(o=>o.tot)));
+const DC  = {DIM:'#44dd88', DINTER01:'#44dd88', DINTER02:'#bb88ff'};
+const DPC = {DIM:'#1a6a44', DINTER01:'#185FA5', DINTER02:'#5a2a8a'};
+const DV  = {DIM:true, DINTER01:true, DINTER02:true};
+
+/* ══ Leaflet ══ */
+const MAP = L.map('map',{center:[-8.28,-37.8],zoom:7});
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+  attribution:'© OpenStreetMap © CARTO',subdomains:'abcd',maxZoom:19
+}).addTo(MAP);
+
+const LG = {heat:null, poly:L.layerGroup().addTo(MAP), mark:L.layerGroup().addTo(MAP), lbl:L.layerGroup().addTo(MAP)};
+
+/* ══ Heat: generate dense cloud proportional to volume ══ */
+function genHeatPts(){
+  const pts=[];
+  AD.filter(a=>DV[a.dir]).forEach(a=>{
+    a.omes.forEach(o=>{
+      /* number of points scales with volume so high-occurrence OMEs create dense red blobs */
+      const n = Math.max(3, Math.round(o.tot / 1800));
+      const spread = 0.018; /* ~2 km radius */
+      for(let i=0;i<n;i++){
+        const ang = Math.random()*2*Math.PI;
+        const r   = Math.sqrt(Math.random())*spread; /* uniform disk */
+        pts.push([o.lat+r*Math.sin(ang), o.lng+r*Math.cos(ang), 1]);
+      }
+      /* extra central point at full weight for the exact coordinate */
+      pts.push([o.lat, o.lng, 1]);
+    });
+  });
+  return pts;
+}
+
+function buildHeat(){
+  if(LG.heat) MAP.removeLayer(LG.heat);
+  LG.heat = L.heatLayer(genHeatPts(),{
+    radius:28, blur:22, max:1, minOpacity:0.35,
+    gradient:{
+      0.00:'#000033',
+      0.20:'#0000aa',
+      0.38:'#0055ff',
+      0.52:'#00ccff',
+      0.64:'#00ffaa',
+      0.74:'#ccff00',
+      0.83:'#ffaa00',
+      0.91:'#ff4400',
+      1.00:'#ff0000'
+    }
+  });
+  if(document.getElementById('ck-heat').checked) LG.heat.addTo(MAP);
+}
+
+function buildPolys(){
+  LG.poly.clearLayers(); LG.lbl.clearLayers();
+  AD.filter(a=>DV[a.dir]).forEach(a=>{
+    const c=DPC[a.dir];
+    LG.poly.addLayer(L.polygon(a.poly,{color:c,weight:1.4,opacity:.85,fillColor:c,fillOpacity:.10}));
+    const lats=a.poly.map(p=>p[0]),lngs=a.poly.map(p=>p[1]);
+    const cl=lats.reduce((s,v)=>s+v,0)/lats.length;
+    const cn=lngs.reduce((s,v)=>s+v,0)/lngs.length;
+    LG.lbl.addLayer(L.marker([cl,cn],{
+      icon:L.divIcon({
+        html:`<div style="color:${DC[a.dir]};font-size:9px;font-weight:700;text-shadow:0 0 4px #000,0 0 4px #000;white-space:nowrap;pointer-events:none">${a.id}</div>`,
+        iconAnchor:[14,5],className:''
+      }),interactive:false,zIndexOffset:50
+    }));
+  });
+}
+
+function buildMarkers(){
+  LG.mark.clearLayers();
+  AD.filter(a=>DV[a.dir]).forEach(a=>{
+    a.omes.forEach(o=>{
+      const r=Math.max(7,Math.min(30,7+23*Math.pow(o.tot/MAX_OME,0.45)));
+      const c=DC[a.dir];
+      const pct=(o.tot/MAX_OME*100).toFixed(1);
+      LG.mark.addLayer(
+        L.circleMarker([o.lat,o.lng],{radius:r,color:c,weight:1.8,opacity:.95,fillColor:c,fillOpacity:.20})
+        .bindPopup(`<div style="font-family:'Segoe UI',sans-serif;min-width:200px;padding:2px 0;color:#c8dcf4">
+          <div style="font-size:10px;font-weight:700;color:${c};text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px">${a.id} · ${a.dir}</div>
+          <div style="font-size:17px;font-weight:700;color:#e0eaf8;line-height:1">${o.bpm}</div>
+          <div style="font-size:12px;color:#4a6a88;margin-bottom:10px">Sede: ${o.sede}</div>
+          <div style="font-size:26px;font-weight:700;color:${c};line-height:1">${o.tot.toLocaleString('pt-BR')}</div>
+          <div style="font-size:11px;color:#2d4a66;margin-bottom:9px">ocorrências · jan/23–ago/24</div>
+          <div style="height:5px;border-radius:3px;background:#1e3554">
+            <div style="height:5px;border-radius:3px;background:${c};width:${Math.max(3,pct)}%"></div>
+          </div>
+          <div style="font-size:10px;color:#2d4a66;margin-top:4px">${pct}% da maior OME</div>
+        </div>`,{maxWidth:240})
+      );
+    });
+  });
+}
+
+buildHeat(); buildPolys(); buildMarkers();
+
+function TD(dir,btn){
+  DV[dir]=!DV[dir];
+  btn.classList.toggle('on',DV[dir]);
+  buildHeat(); buildPolys(); buildMarkers();
+}
+
+function TL(type){
+  const on=document.getElementById('ck-'+type).checked;
+  if(type==='heat'){if(on)LG.heat.addTo(MAP);else MAP.removeLayer(LG.heat);}
+  else{if(on)LG[type].addTo(MAP);else MAP.removeLayer(LG[type]);}
+}
+
+/* ══ Charts ══ */
+const MO=['jan/23','fev/23','mar/23','abr/23','mai/23','jun/23','jul/23','ago/23','set/23','out/23','nov/23','dez/23','jan/24','fev/24','mar/24','abr/24','mai/24','jun/24','jul/24','ago/24','set/24','out/24','nov/24','dez/24','jan/25'];
+const HD=[50521,46236,48462,51436,49642,47927,51140,48369,49149,52699,49956,53077,49852,46022,47459,42929,41162,35754,33497,37059,null,null,null,null,null];
+const KD=[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,12074,13239,12827,14210,10328];
+const AN=[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,35754,33497,null,null,null,null,null,null];
+new Chart(document.getElementById('trendChart'),{type:'line',data:{labels:MO,datasets:[
+  {label:'HEXAGON',data:HD,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,.08)',tension:.35,pointRadius:3,pointBackgroundColor:'#1D9E75',fill:true,spanGaps:false},
+  {label:'KIBANA',data:KD,borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,.08)',tension:.35,pointRadius:3,pointBackgroundColor:'#378ADD',fill:true,spanGaps:false},
+  {label:'Anomalia',data:AN,borderColor:'#EF9F27',borderDash:[5,4],tension:.2,pointRadius:5,pointBackgroundColor:'#EF9F27',fill:false}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false,callbacks:{label:c=>' '+c.dataset.label+': '+(c.parsed.y!=null?c.parsed.y.toLocaleString('pt-BR'):'—')}}},scales:{x:{ticks:{font:{size:10},maxRotation:50,autoSkip:false,color:'#9ca3af'},grid:{color:'rgba(0,0,0,.04)'}},y:{ticks:{font:{size:10},color:'#9ca3af',callback:v=>v!=null?(v/1000).toFixed(0)+'k':''},grid:{color:'rgba(0,0,0,.05)'}}}}});
+
+const HR=[50521,46236,48462,51436,49642,47927,51140,48369,49149,52699,49956,53077,49852,46022,47459,42929,41162,35754,33497,37059];
+const DL=HR.slice(1).map((v,i)=>v-HR[i]);
+new Chart(document.getElementById('deltaChart'),{type:'bar',data:{labels:MO.slice(1,20),datasets:[{data:DL,backgroundColor:DL.map(d=>d>=0?'rgba(29,158,117,.75)':'rgba(216,90,48,.75)'),borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+(c.parsed.y>0?'+':'')+c.parsed.y.toLocaleString('pt-BR')}}},scales:{x:{ticks:{font:{size:9},maxRotation:60,autoSkip:true,color:'#9ca3af'},grid:{display:false}},y:{ticks:{font:{size:10},color:'#9ca3af',callback:v=>(v/1000).toFixed(0)+'k'},grid:{color:'rgba(0,0,0,.05)'}}}}});
+
+new Chart(document.getElementById('dirChart'),{type:'doughnut',data:{labels:['DIM — RMR','DINTER01','DINTER02'],datasets:[{data:[747413,118540,66395],backgroundColor:['#1D9E75','#378ADD','#7F77DD'],borderWidth:3,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.label+': '+c.parsed.toLocaleString('pt-BR')+' ('+((c.parsed/932348)*100).toFixed(1)+'%)'}}}}});
+
+new Chart(document.getElementById('omeChart'),{type:'bar',data:{labels:['4BPM — Caruaru','1BPM — Olinda','6BPM — Jaboatão G.','12BPM — Várzea','17BPM — Paulista','19BPM — Boa Viagem','11BPM — Apipucos','18BPM — Cabo S.A.','25BPM — Jaboatão V.','20BPM — S.L. Mata','5BPM — Petrolina','9BPM — Garanhuns'],datasets:[{data:[85934,75642,74054,73576,71268,68781,66673,50324,48000,41814,23592,11714],backgroundColor:['#085041','#085041','#1D9E75','#1D9E75','#1D9E75','#1D9E75','#1D9E75','#9FE1CB','#9FE1CB','#9FE1CB','#7F77DD','#378ADD'],borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+c.parsed.x.toLocaleString('pt-BR')+' ocorrências'}}},scales:{x:{ticks:{font:{size:10},color:'#9ca3af',callback:v=>(v/1000).toFixed(0)+'k'},grid:{color:'rgba(0,0,0,.05)'}},y:{ticks:{font:{size:10},color:'#6b7280'},grid:{display:false}}}}});
+
+const MA=[Math.round((4207+4377+4206+4767+3136)/5),Math.round((1992+1952+1833+2015+1387)/5),Math.round((844+912+1034+894+793)/5),Math.round((901+972+905+1110+722)/5),Math.round((225+921+889+1107+811)/5),Math.round((787+832+839+946+727)/5),Math.round((648+629+649+634+547)/5),Math.round((402+400+348+346+318)/5),Math.round((362+286+295+351+297)/5),Math.round((334+282+280+332+226)/5)];
+new Chart(document.getElementById('munChart'),{type:'bar',data:{labels:['Recife','Jaboatão G.','Paulista','Olinda','Petrolina','Caruaru','Cabo S.A.','Camaragibe','Ipojuca','Igarassu'],datasets:[{data:MA,backgroundColor:'#378ADD',borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' média: '+Math.round(c.parsed.x).toLocaleString('pt-BR')+'/mês'}}},scales:{x:{ticks:{font:{size:10},color:'#9ca3af'},grid:{color:'rgba(0,0,0,.05)'}},y:{ticks:{font:{size:10},color:'#6b7280'},grid:{display:false}}}}});
+
+new Chart(document.getElementById('hourChart'),{type:'line',data:{labels:Array.from({length:24},(_,i)=>i),datasets:[{data:[1100,750,500,320,200,150,120,110,130,150,200,220,230,240,260,300,380,500,650,850,1100,1400,1900,1600],borderColor:'#D85A30',backgroundColor:'rgba(216,90,48,.08)',tension:.45,fill:true,pointRadius:2,pointBackgroundColor:'#D85A30'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},color:'#9ca3af',callback:v=>v+'h',autoSkip:false},grid:{color:'rgba(0,0,0,.04)'}},y:{ticks:{font:{size:10},color:'#9ca3af'},grid:{color:'rgba(0,0,0,.05)'}}}}});
+
+new Chart(document.getElementById('dayChart'),{type:'bar',data:{labels:['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],datasets:[{label:'Madrugada',data:[1800,450,380,400,380,550,1200],backgroundColor:'#042C53'},{label:'Manhã',data:[900,350,300,310,300,420,600],backgroundColor:'#1D9E75'},{label:'Tarde',data:[800,380,340,350,340,450,650],backgroundColor:'#EF9F27'},{label:'Noite',data:[1200,600,520,540,520,700,1100],backgroundColor:'#D85A30'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{stacked:true,ticks:{font:{size:11},color:'#9ca3af'},grid:{display:false}},y:{stacked:true,ticks:{font:{size:10},color:'#9ca3af'},grid:{color:'rgba(0,0,0,.05)'}}}}});
+</script>
+</body>
+</html>
